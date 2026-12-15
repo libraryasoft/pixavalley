@@ -12,6 +12,7 @@ import android.text.TextUtils;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.WindowManager;
 import android.webkit.CookieManager;
 import android.webkit.SslErrorHandler;
 import android.net.http.SslError;
@@ -37,6 +38,9 @@ public class MainActivity extends Activity {
 
     @Override protected void onCreate(Bundle state) {
         super.onCreate(state);
+        if (BuildConfig.SECURE_SCREEN) {
+            getWindow().setFlags(WindowManager.LayoutParams.FLAG_SECURE, WindowManager.LayoutParams.FLAG_SECURE);
+        }
         appHost = Uri.parse(BuildConfig.APP_URL).getHost();
 
         FrameLayout root = new FrameLayout(this);
@@ -56,8 +60,12 @@ public class MainActivity extends Activity {
         settings.setDomStorageEnabled(true);
         settings.setAllowFileAccess(false);
         settings.setSupportZoom(false);
+        settings.setMediaPlaybackRequiresUserGesture(false);
         settings.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
         // Keep Android WebView's standard User-Agent while diagnosing site compatibility.
+        web.setLongClickable(false);
+        web.setOnLongClickListener(v -> true); // Disable long-press save-image menu.
+        web.setHapticFeedbackEnabled(false);
         CookieManager.getInstance().setAcceptCookie(true);
         CookieManager.getInstance().setAcceptThirdPartyCookies(web, false);
 
@@ -173,6 +181,15 @@ public class MainActivity extends Activity {
     @Override protected void onSaveInstanceState(Bundle out) {
         super.onSaveInstanceState(out);
         if (web != null) web.saveState(out);
+    }
+    @Override protected void onPause() {
+        super.onPause();
+        CookieManager.getInstance().flush();
+        if (web != null) web.onPause();
+    }
+    @Override protected void onResume() {
+        super.onResume();
+        if (web != null) web.onResume();
     }
     @Override public void onBackPressed() {
         if (web != null && web.canGoBack()) web.goBack();
