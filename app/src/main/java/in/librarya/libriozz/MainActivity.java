@@ -83,7 +83,9 @@ public class MainActivity extends Activity {
             @Override public void onReceivedError(WebView view, WebResourceRequest request, WebResourceError error) {
                 if (request.isForMainFrame()) {
                     showErrorPage("Network loading error",
-                        "Error code: " + error.getErrorCode() + " — " + error.getDescription());
+                        "Error code: " + error.getErrorCode() + " — " + error.getDescription()
+                        + "\nFailed URL: " + request.getUrl().toString()
+                        + "\nApp start URL: " + BuildConfig.APP_URL);
                 }
             }
 
@@ -154,8 +156,8 @@ public class MainActivity extends Activity {
         String safeTitle = TextUtils.htmlEncode(title);
         String safeDetail = TextUtils.htmlEncode(detail);
         String html = "<html><meta name='viewport' content='width=device-width,initial-scale=1'>"
-            + "<body style='font-family:sans-serif;padding:28px;line-height:1.5'>"
-            + "<h2>" + safeTitle + "</h2><p>" + safeDetail + "</p>"
+            + "<body style='font-family:sans-serif;padding:28px;line-height:1.5;overflow-wrap:anywhere'>"
+            + "<h2>" + safeTitle + "</h2><pre style='white-space:pre-wrap'>" + safeDetail + "</pre>"
             + "<p><a href='" + BuildConfig.APP_URL + "'>Try again</a></p></body></html>";
         web.loadDataWithBaseURL(BuildConfig.APP_URL, html, "text/html", "UTF-8", null);
     }
