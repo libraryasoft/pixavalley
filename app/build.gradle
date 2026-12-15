@@ -1,0 +1,31 @@
+plugins {
+    id 'com.android.application'
+}
+
+android {
+    namespace 'in.librarya.libriozz'
+    compileSdk 34
+
+    defaultConfig {
+        applicationId 'in.librarya.libriozz'
+        minSdk 23
+        targetSdk 34
+        versionCode 1
+        versionName '1.0'
+        buildConfigField 'String', 'APP_URL', "\"\u0024{project.property('APP_URL')}\""
+        buildConfigField 'boolean', 'SECURE_SCREEN', project.property('SECURE_SCREEN')
+        resValue 'string', 'app_name', project.property('APP_NAME')
+    }
+
+    buildFeatures { buildConfig true }
+    buildTypes {
+        release {
+            minifyEnabled false
+            signingConfig signingConfigs.debug
+        }
+    }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
