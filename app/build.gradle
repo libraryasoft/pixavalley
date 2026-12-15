@@ -12,7 +12,7 @@ android {
         targetSdk 34
         versionCode 1
         versionName '1.0'
-        buildConfigField 'String', 'APP_URL', "\"\u0024{project.property('APP_URL')}\""
+        buildConfigField 'String', 'APP_URL', '"https://librarya.in/pix/"'
         buildConfigField 'boolean', 'SECURE_SCREEN', project.property('SECURE_SCREEN')
         resValue 'string', 'app_name', project.property('APP_NAME')
     }
