@@ -8,15 +8,19 @@ import android.graphics.Bitmap;
 import android.net.Uri;
 import android.os.Bundle;
 import android.os.Environment;
+import android.text.TextUtils;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
 import android.webkit.CookieManager;
+import android.webkit.SslErrorHandler;
+import android.net.http.SslError;
 import android.webkit.URLUtil;
 import android.webkit.ValueCallback;
 import android.webkit.WebChromeClient;
 import android.webkit.WebResourceError;
 import android.webkit.WebResourceRequest;
+import android.webkit.WebResourceResponse;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
@@ -53,7 +57,7 @@ public class MainActivity extends Activity {
         settings.setAllowFileAccess(false);
         settings.setSupportZoom(false);
         settings.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
-        settings.setUserAgentString(settings.getUserAgentString() + " LibriozzAndroid/1.0");
+        // Keep Android WebView's standard User-Agent while diagnosing site compatibility.
         CookieManager.getInstance().setAcceptCookie(true);
         CookieManager.getInstance().setAcceptThirdPartyCookies(web, false);
 
@@ -61,28 +65,40 @@ public class MainActivity extends Activity {
             @Override public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
                 Uri uri = request.getUrl();
                 String scheme = uri.getScheme() == null ? "" : uri.getScheme();
-                if ((scheme.equals("https") || scheme.equals("http"))
-                    && appHost != null && appHost.equalsIgnoreCase(uri.getHost())) return false;
+                if ((scheme.equals("https") || scheme.equals("http")) && isInternalHost(uri.getHost())) return false;
                 try { startActivity(new Intent(Intent.ACTION_VIEW, uri)); }
                 catch (ActivityNotFoundException ignored) { }
                 return true;
             }
+
             @Override public void onPageStarted(WebView view, String url, Bitmap icon) {
                 bar.setVisibility(View.VISIBLE);
             }
+
             @Override public void onPageFinished(WebView view, String url) {
                 bar.setVisibility(View.GONE);
                 CookieManager.getInstance().flush();
             }
+
             @Override public void onReceivedError(WebView view, WebResourceRequest request, WebResourceError error) {
                 if (request.isForMainFrame()) {
-                    view.loadDataWithBaseURL(BuildConfig.APP_URL,
-                        "<html><meta name='viewport' content='width=device-width,initial-scale=1'>"
-                        + "<body style='font-family:sans-serif;text-align:center;padding:40px'>"
-                        + "<h2>Internet connection problem</h2><p>Please check your connection.</p>"
-                        + "<a href='" + BuildConfig.APP_URL + "'>Try again</a></body></html>",
-                        "text/html", "UTF-8", null);
+                    showErrorPage("Network loading error",
+                        "Error code: " + error.getErrorCode() + " — " + error.getDescription());
                 }
+            }
+
+            @Override public void onReceivedHttpError(WebView view, WebResourceRequest request,
+                                                      WebResourceResponse response) {
+                if (request.isForMainFrame()) {
+                    showErrorPage("Website returned an HTTP error",
+                        "HTTP status: " + response.getStatusCode() + " " + response.getReasonPhrase());
+                }
+            }
+
+            @Override public void onReceivedSslError(WebView view, SslErrorHandler handler, SslError error) {
+                handler.cancel(); // Never bypass certificate validation.
+                showErrorPage("Secure connection error",
+                    "SSL certificate validation failed: " + error.toString());
             }
         });
 
@@ -124,6 +140,24 @@ public class MainActivity extends Activity {
 
         if (state != null) web.restoreState(state);
         else web.loadUrl(BuildConfig.APP_URL);
+    }
+
+    private boolean isInternalHost(String host) {
+        if (host == null) return false;
+        return host.equalsIgnoreCase(appHost)
+            || host.equalsIgnoreCase("librarya.in")
+            || host.equalsIgnoreCase("www.librarya.in");
+    }
+
+    private void showErrorPage(String title, String detail) {
+        if (web == null) return;
+        String safeTitle = TextUtils.htmlEncode(title);
+        String safeDetail = TextUtils.htmlEncode(detail);
+        String html = "<html><meta name='viewport' content='width=device-width,initial-scale=1'>"
+            + "<body style='font-family:sans-serif;padding:28px;line-height:1.5'>"
+            + "<h2>" + safeTitle + "</h2><p>" + safeDetail + "</p>"
+            + "<p><a href='" + BuildConfig.APP_URL + "'>Try again</a></p></body></html>";
+        web.loadDataWithBaseURL(BuildConfig.APP_URL, html, "text/html", "UTF-8", null);
     }
 
     @Override protected void onActivityResult(int requestCode, int resultCode, Intent data) {
