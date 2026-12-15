@@ -22,8 +22,21 @@ jobs:
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.7'
-      - name: Build release APK
-        run: gradle assembleRelease --no-daemon
+      - name: Build release APK (retry transient download failures)
+        shell: bash
+        run: |
+          for attempt in 1 2 3; do
+            echo "Build attempt $attempt of 3"
+            if gradle assembleRelease --no-daemon; then
+              exit 0
+            fi
+            if [ "$attempt" -lt 3 ]; then
+              echo "Build failed; waiting before retry..."
+              sleep $((attempt * 30))
+            fi
+          done
+          echo "Build failed after 3 attempts."
+          exit 1
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
